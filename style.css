@@ -1,0 +1,90 @@
+/* Glassmorphism Panel Core */
+.glass-panel {
+    background: rgba(10, 15, 30, 0.75);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(6, 182, 212, 0.15);
+    border-radius: 8px;
+    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Futuristic Scanline Effect */
+.scanline {
+    background: linear-gradient(
+        to bottom,
+        rgba(255,255,255,0) 0%,
+        rgba(6, 182, 212, 0.03) 10%,
+        rgba(255,255,255,0) 20%
+    );
+    background-size: 100% 20px;
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    z-index: 5;
+    pointer-events: none;
+    animation: scan 8s linear infinite;
+}
+
+@keyframes scan {
+    0% { background-position: 0 0; }
+    100% { background-position: 0 100%; }
+}
+
+/* Neon Glow Animation for Header */
+@keyframes glow {
+    0%, 100% { border-color: rgba(6, 182, 212, 0.2); box-shadow: 0 0 15px rgba(6, 182, 212, 0.1); }
+    50% { border-color: rgba(6, 182, 212, 0.5); box-shadow: 0 0 25px rgba(6, 182, 212, 0.3); }
+}
+.animate-glow {
+    animation: glow 4s infinite ease-in-out;
+}
+
+/* Radar Scan Beam Mask Background */
+.radar-scan-mask {
+    background: radial-gradient(circle at center, rgba(6, 182, 212, 0.05) 0%, transparent 70%);
+}
+.radar-line {
+    width: 100%;
+    height: 2px;
+    background: linear-gradient(to right, transparent, rgba(6, 182, 212, 0.4), transparent);
+    position: absolute;
+    top: 0;
+    animation: radarMove 5s linear infinite;
+}
+@keyframes radarMove {
+    0% { top: 0%; opacity: 0; }
+    5% { opacity: 1; }
+    95% { opacity: 1; }
+    100% { top: 100%; opacity: 0; }
+}
+
+/* Scenario Button Styling */
+.scenario-btn {
+    background: rgba(31, 41, 55, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+.scenario-btn:hover {
+    background: rgba(6, 182, 212, 0.05);
+    border-color: rgba(6, 182, 212, 0.4);
+    transform: translateX(4px);
+}
+.scenario-btn.active {
+    background: rgba(6, 182, 212, 0.15) !important;
+    border-color: rgba(6, 182, 212, 0.8) !important;
+    box-shadow: 0 0 15px rgba(6, 182, 212, 0.25);
+}
+
+/* Custom Scrollbar for Sci-Fi Theme */
+::-webkit-scrollbar {
+    width: 4px;
+}
+::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.2);
+}
+::-webkit-scrollbar-thumb {
+    background: rgba(6, 182, 212, 0.3);
+    border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(6, 182, 212, 0.6);
+}

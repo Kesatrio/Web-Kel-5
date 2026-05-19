@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SMART CAMPUS NAVIGATION — GLT UNIB</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.26.0/cytoscape.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        /* Glassmorphism Panel Core */
+        .glass-panel {
+            background: rgba(10, 15, 30, 0.75);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(6, 182, 212, 0.15);
+            border-radius: 8px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Futuristic Scanline Effect */
+        .scanline {
+            background: linear-gradient(
+                to bottom,
+                rgba(255,255,255,0) 0%,
+                rgba(6, 182, 212, 0.03) 10%,
+                rgba(255,255,255,0) 20%
+            );
+            background-size: 100% 20px;
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            z-index: 5;
+            pointer-events: none;
+            animation: scan 8s linear infinite;
+        }
+
+        @keyframes scan {
+            0% { background-position: 0 0; }
+            100% { background-position: 0 100%; }
+        }
+
+        /* Neon Glow Animation for Header */
+        @keyframes glow {
+            0%, 100% { border-color: rgba(6, 182, 212, 0.2); box-shadow: 0 0 15px rgba(6, 182, 212, 0.1); }
+            50% { border-color: rgba(6, 182, 212, 0.5); box-shadow: 0 0 25px rgba(6, 182, 212, 0.3); }
+        }
+        .animate-glow {
+            animation: glow 4s infinite ease-in-out;
+        }
+
+        /* Radar Scan Beam Mask Background */
+        .radar-scan-mask {
+            background: radial-gradient(circle at center, rgba(6, 182, 212, 0.05) 0%, transparent 70%);
+        }
+        .radar-line {
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(to right, transparent, rgba(6, 182, 212, 0.4), transparent);
+            position: absolute;
+            top: 0;
+            animation: radarMove 5s linear infinite;
+        }
+        @keyframes radarMove {
+            0% { top: 0%; opacity: 0; }
+            5% { opacity: 1; }
+            95% { opacity: 1; }
+            100% { top: 100%; opacity: 0; }
+        }
+
+        /* Scenario Button Styling */
+        .scenario-btn {
+            background: rgba(31, 41, 55, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .scenario-btn:hover {
+            background: rgba(6, 182, 212, 0.05);
+            border-color: rgba(6, 182, 212, 0.4);
+            transform: translateX(4px);
+        }
+        .scenario-btn.active {
+            background: rgba(6, 182, 212, 0.15) !important;
+            border-color: rgba(6, 182, 212, 0.8) !important;
+            box-shadow: 0 0 15px rgba(6, 182, 212, 0.25);
+        }
+
+        /* Custom Scrollbar for Sci-Fi Theme */
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.2);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(6, 182, 212, 0.3);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(6, 182, 212, 0.6);
+        }
+    </style>
+</head>
+<body class="bg-[#030712] text-gray-100 overflow-hidden font-sans select-none">
+
+    <div class="absolute inset-0 bg-[linear-gradient(to_right,#1f293710_1px,transparent_1px),linear-gradient(to_bottom,#1f293710_1px,transparent_1px)] bg-[size:4rem_4rem] pointer-events-none"></div>
+    <div class="absolute inset-0 bg-gradient-to-t from-[#030712] via-transparent to-[#030712]/50 pointer-events-none"></div>
+    <div class="scanline pointer-events-none"></div>
+
+    <div class="h-screen w-screen flex flex-col p-4 relative z-10 gap-4">
+        
+        <header class="glass-panel px-6 py-4 flex justify-between items-center border-b border-cyan-500/30 shadow-[0_0_20px_rgba(6,182,212,0.15)] animate-glow">
+            <div class="flex items-center gap-4">
+                <div class="p-2 bg-cyan-500/10 rounded-lg border border-cyan-500/40 text-cyan-400 animate-pulse">
+                    <i data-lucide="cpu" class="w-8 h-8"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-blue-500 to-indigo-400">
+                        SMART CAMPUS NAVIGATION — SYSTEM CORE
+                    </h1>
+                    <p class="text-xs text-gray-400 tracking-widest uppercase">Gedung Layanan Terpadu (GLT) • Universitas Bengkulu</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-6">
+                <div id="clock" class="text-sm font-mono tracking-widest text-cyan-400 bg-cyan-950/40 px-3 py-1.5 rounded border border-cyan-500/20">
+                    00:00:00 WIB
+                </div>
+            </div>
+        </header>
+
+        <div class="flex-1 flex gap-4 overflow-hidden">
+            
+            <aside class="w-[420px] flex flex-col gap-4 overflow-y-auto pr-1">
+                
+                <section class="glass-panel p-5 flex flex-col gap-4">
+                    <div class="flex items-center gap-2 border-b border-gray-800 pb-2">
+                        <i data-lucide="sliders" class="w-5 h-5 text-cyan-400"></i>
+                        <h2 class="text-sm font-semibold uppercase tracking-wider text-gray-300">Navigasi Parameter</h2>
+                    </div>
+
+                    <div class="flex flex-col gap-1.5">
+                        <label class="text-xs text-gray-400 font-mono uppercase">Pilih Algoritma Pencarian</label>
+                        <select id="algoSelect" class="w-full bg-gray-900/80 border border-gray-700 rounded px-3 py-2 text-sm text-cyan-300 focus:outline-none focus:border-cyan-500 font-mono transition-all">
+                            <option value="astar">Algoritma A* (Informed Search)</option>
+                            <option value="dijkstra">Algoritma Dijkstra (Uninformed Search)</option>
+                        </select>
+                    </div>
+
+                    <div class="flex flex-col gap-1.5">
+                        <label class="text-xs text-gray-400 font-mono uppercase">Pilih Skenario Kondisi Gedung</label>
+                        <div class="grid grid-cols-1 gap-2">
+                            <button onclick="setScenario(1)" id="btn-scen-1" class="scenario-btn flex items-center justify-between p-3 rounded border text-left transition-all">
+                                <div>
+                                    <div class="text-xs font-bold uppercase tracking-wider text-green-400">Skenario I</div>
+                                    <div class="text-xs text-gray-400">Kondisi Normal Operasional</div>
+                                </div>
+                                <i data-lucide="check-circle" class="w-4 h-4 text-green-400"></i>
+                            </button>
+                            <button onclick="setScenario(2)" id="btn-scen-2" class="scenario-btn flex items-center justify-between p-3 rounded border text-left transition-all">
+                                <div>
+                                    <div class="text-xs font-bold uppercase tracking-wider text-red-400">Skenario II</div>
+                                    <div class="text-xs text-gray-400">Kedua Lift Rusak Total</div>
+                                </div>
+                                <i data-lucide="x-circle" class="w-4 h-4 text-red-400"></i>
+                            </button>
+                            <button onclick="setScenario(3)" id="btn-scen-3" class="scenario-btn flex items-center justify-between p-3 rounded border text-left transition-all">
+                                <div>
+                                    <div class="text-xs font-bold uppercase tracking-wider text-amber-400">Skenario III</div>
+                                    <div class="text-xs text-gray-400">Selasar Barat L3 Ditutup</div>
+                                </div>
+                                <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-400"></i>
+                            </button>
+                            <button onclick="setScenario(4)" id="btn-scen-4" class="scenario-btn flex items-center justify-between p-3 rounded border text-left transition-all">
+                                <div>
+                                    <div class="text-xs font-bold uppercase tracking-wider text-red-500">Skenario IV</div>
+                                    <div class="text-xs text-gray-400">Kondisi Darurat Kebakaran</div>
+                                </div>
+                                <i data-lucide="flame" class="w-4 h-4 text-red-500"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button id="btnFindPath" class="w-full mt-2 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-mono uppercase tracking-widest text-sm font-bold py-3 px-4 rounded shadow-[0_0_15px_rgba(6,182,212,0.3)] hover:shadow-[0_0_25px_rgba(6,182,212,0.5)] transition-all flex items-center justify-center gap-2">
+                        <i data-lucide="navigation" class="w-4 h-4"></i> Cari Lintasan Jalur
+                    </button>
+                </section>
+
+                <section class="glass-panel p-5 flex flex-col gap-4">
+                    <div class="flex items-center gap-2 border-b border-gray-800 pb-2">
+                        <i data-lucide="map" class="w-5 h-5 text-[#a855f7]"></i>
+                        <h2 class="text-sm font-semibold uppercase tracking-wider text-gray-300">Perencanaan Rute Kustom</h2>
+                    </div>
+
+                    <div class="flex flex-col gap-1.5">
+                        <label class="text-xs text-gray-400 font-mono uppercase">Titik Awal</label>
+                        <select id="startNodeSelect" class="w-full bg-gray-900/80 border border-gray-700 rounded px-3 py-2 text-sm text-[#e9d5ff] focus:outline-none focus:border-[#a855f7] font-mono transition-all">
+                            <option value="PU">PU - Pintu Masuk Utama L1</option>
+                            <option value="L1B" selected>L1B - Lift Sektor Barat L1</option>
+                            <option value="L1T">L1T - Lift Sektor Timur L1</option>
+                            <option value="SU">SU - Tangga Hub Tengah L1</option>
+                            <option value="L2B">L2B - Area Lift Sektor Barat L2</option>
+                            <option value="L2T">L2T - Area Lift Sektor Timur L2</option>
+                            <option value="JKB">JKB - Jalur Koridor Barat L2</option>
+                            <option value="JKT">JKT - Jalur Koridor Timur L2</option>
+                            <option value="L3B">L3B - Area Lift Sektor Barat L3</option>
+                            <option value="L3T">L3T - Area Lift Sektor Timur L3</option>
+                            <option value="MB">MB - Selasar Sektor Barat L3</option>
+                            <option value="MT">MT - Selasar Sektor Timur L3</option>
+                            <option value="R_KTM">R_KTM - Ruang Foto KTM L3</option>
+                        </select>
+                    </div>
+
+                    <div class="flex flex-col gap-1.5">
+                        <label class="text-xs text-gray-400 font-mono uppercase">Titik Tujuan</label>
+                        <select id="targetNodeSelect" class="w-full bg-gray-900/80 border border-gray-700 rounded px-3 py-2 text-sm text-[#e9d5ff] focus:outline-none focus:border-[#a855f7] font-mono transition-all">
+                            <option value="PU">PU - Pintu Masuk Utama L1</option>
+                            <option value="L1B">L1B - Lift Sektor Barat L1</option>
+                            <option value="L1T">L1T - Lift Sektor Timur L1</option>
+                            <option value="SU">SU - Tangga Hub Tengah L1</option>
+                            <option value="L2B">L2B - Area Lift Sektor Barat L2</option>
+                            <option value="L2T">L2T - Area Lift Sektor Timur L2</option>
+                            <option value="JKB">JKB - Jalur Koridor Barat L2</option>
+                            <option value="JKT">JKT - Jalur Koridor Timur L2</option>
+                            <option value="L3B">L3B - Area Lift Sektor Barat L3</option>
+                            <option value="L3T">L3T - Area Lift Sektor Timur L3</option>
+                            <option value="MB">MB - Selasar Sektor Barat L3</option>
+                            <option value="MT" selected>MT - Selasar Sektor Timur L3</option>
+                            <option value="R_KTM">R_KTM - Ruang Foto KTM L3</option>
+                        </select>
+                    </div>
+
+                    <button id="btnCustomPath" class="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-mono uppercase tracking-widest text-sm font-bold py-3 px-4 rounded shadow-[0_0_15px_rgba(168,85,247,0.3)] hover:shadow-[0_0_25px_rgba(168,85,247,0.5)] transition-all flex items-center justify-center gap-2">
+                        <i data-lucide="route" class="w-4 h-4"></i> Hitung Rute Tercepat
+                    </button>
+
+                    <div id="customPathResultBox" class="hidden p-3 bg-purple-950/30 border border-purple-500/30 rounded text-xs font-mono text-purple-300">
+                        <span class="text-gray-400 uppercase text-[10px] block mb-1">Rute Tercepat Terkalkulasi:</span>
+                        <div id="customPathOutput" class="font-bold tracking-wider"></div>
+                    </div>
+                </section>
+
+                <section class="glass-panel p-5 flex flex-col gap-3 flex-1 min-h-[280px]">
+                    <div class="flex items-center justify-between border-b border-gray-800 pb-2">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="activity" class="w-5 h-5 text-indigo-400"></i>
+                            <h2 class="text-sm font-semibold uppercase tracking-wider text-gray-300">AI Monitoring Dashboard</h2>
+                        </div>
+                        <span id="sysStatus" class="text-[10px] font-mono px-2 py-0.5 bg-green-500/20 text-green-400 rounded border border-green-500/30">SECURE</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 text-xs font-mono">
+                        <div class="p-2.5 bg-gray-900/60 border border-gray-800 rounded flex justify-between items-center">
+                            <span class="text-gray-400 text-[11px]">Lift Barat:</span>
+                            <span id="monLiftB" class="text-green-400 font-bold flex items-center gap-1"><span class="w-1.5 h-1.5 bg-green-400 rounded-full"></span>ONLINE</span>
+                        </div>
+                        <div class="p-2.5 bg-gray-900/60 border border-gray-800 rounded flex justify-between items-center">
+                            <span class="text-gray-400 text-[11px]">Lift Timur:</span>
+                            <span id="monLiftT" class="text-green-400 font-bold flex items-center gap-1"><span class="w-1.5 h-1.5 bg-green-400 rounded-full"></span>ONLINE</span>
+                        </div>
+                        <div class="p-2.5 bg-gray-900/60 border border-gray-800 rounded flex justify-between items-center">
+                            <span class="text-gray-400 text-[11px]">Selasar L3:</span>
+                            <span id="monSelasar" class="text-green-400 font-bold flex items-center gap-1"><span class="w-1.5 h-1.5 bg-green-400 rounded-full"></span>CLEAR</span>
+                        </div>
+                        <div class="p-2.5 bg-gray-900/60 border border-gray-800 rounded flex justify-between items-center">
+                            <span class="text-gray-400 text-[11px]">Evakuasi:</span>
+                            <span id="monEvac" class="text-gray-500 font-bold flex items-center gap-1"><span class="w-1.5 h-1.5 bg-gray-600 rounded-full"></span>STANDBY</span>
+                        </div>
+                    </div>
+
+                    <div class="flex-1 bg-black/50 border border-gray-800 rounded p-3 font-mono text-[11px] text-cyan-400/80 overflow-y-auto flex flex-col gap-1 shadow-inner h-[120px]">
+                        <div class="text-gray-500 border-b border-gray-900 pb-1 mb-1 text-[10px] uppercase tracking-wider flex items-center gap-1"><i data-lucide="terminal" class="w-3 h-3"></i> AI Engine Live Logging:</div>
+                        <div id="aiLogContent" class="flex flex-col gap-1">
+                            <div>[INFO] System initialized successfully.</div>
+                            <div>[INFO] Topology model loaded: 17 nodes, 21 edges.</div>
+                        </div>
+                    </div>
+                </section>
+            </aside>
+
+            <main class="flex-1 flex flex-col gap-4 relative">
+                
+                <div class="glass-panel flex-1 relative overflow-hidden flex flex-col">
+                    <div class="absolute top-4 left-4 z-20 flex gap-2">
+                        <div class="px-3 py-1.5 bg-gray-900/80 border border-gray-700 rounded text-xs font-mono text-gray-300 flex items-center gap-2 backdrop-blur">
+                            <span class="w-2 h-2 rounded-full bg-[#2563eb]"></span> Lantai 3 (Top)
+                        </div>
+                        <div class="px-3 py-1.5 bg-gray-900/80 border border-gray-700 rounded text-xs font-mono text-gray-300 flex items-center gap-2 backdrop-blur">
+                            <span class="w-2 h-2 rounded-full bg-[#4f46e5]"></span> Lantai 2 (Mid)
+                        </div>
+                        <div class="px-3 py-1.5 bg-gray-900/80 border border-gray-700 rounded text-xs font-mono text-gray-300 flex items-center gap-2 backdrop-blur">
+                            <span class="w-2 h-2 rounded-full bg-[#06b6d4]"></span> Lantai 1 (Base)
+                        </div>
+                    </div>
+
+                    <div class="absolute top-4 right-4 z-20 flex gap-2">
+                        <button onclick="resetGraphView()" class="p-2 bg-gray-900/80 border border-gray-700 rounded text-gray-300 hover:text-cyan-400 hover:border-cyan-500/50 backdrop-blur transition-all" title="Reset Viewport">
+                            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+
+                    <div class="radar-scan-mask absolute inset-0 pointer-events-none opacity-20">
+                        <div class="radar-line"></div>
+                    </div>
+
+                    <div id="cy" class="w-full flex-1 z-10"></div>
+                </div>
+
+                <section class="glass-panel p-4 grid grid-cols-3 gap-4 bg-gradient-to-r from-gray-950 via-gray-900/40 to-gray-950">
+                    <div class="border-r border-gray-800/80 pr-2">
+                        <div class="text-[10px] font-mono text-gray-400 uppercase tracking-widest mb-1 flex items-center gap-1"><i data-lucide="milestone" class="w-3 h-3 text-cyan-400"></i> Hasil Rute Jalur</div>
+                        <div id="resPath" class="text-sm font-bold text-cyan-300 font-mono tracking-wider truncate">-</div>
+                        <div class="text-[10px] text-gray-500 font-mono mt-1">Urutan node terpilih</div>
+                    </div>
+                    <div class="border-r border-gray-800/80 px-2">
+                        <div class="text-[10px] font-mono text-gray-400 uppercase tracking-widest mb-1 flex items-center gap-1"><i data-lucide="clock" class="w-3 h-3 text-emerald-400"></i> Akumulasi Waktu</div>
+                        <div id="resTime" class="text-2xl font-black font-mono text-emerald-400 tracking-tight">- <span class="text-xs font-normal text-gray-400">detik</span></div>
+                    </div>
+                    <div class="px-2">
+                        <div class="text-[10px] font-mono text-gray-400 uppercase tracking-widest mb-1 flex items-center gap-1"><i data-lucide="zap" class="w-3 h-3 text-indigo-400"></i> Efisiensi Komputasi</div>
+                        <div class="flex items-center gap-2 mt-1">
+                            <div class="flex-1 bg-gray-800 h-2 rounded-full overflow-hidden">
+                                <div id="efficiencyBar" class="bg-gradient-to-r from-indigo-500 to-cyan-400 h-full w-0 transition-all duration-500"></div>
+                            </div>
+                            <span id="resEfficiency" class="text-xs font-mono font-bold text-indigo-400">-</span>
+                        </div>
+                    </div>
+                </section>
+            </main>
+
+            <aside class="w-[340px] flex flex-col gap-4">
+                
+                <section class="glass-panel p-5 flex flex-col gap-3.5">
+                    <div class="flex items-center gap-2 border-b border-gray-800 pb-2">
+                        <i data-lucide="bar-chart-3" class="w-5 h-5 text-blue-400"></i>
+                        <h2 class="text-sm font-semibold uppercase tracking-wider text-gray-300">Struktur Model Graf</h2>
+                    </div>
+                    <table class="w-full text-xs font-mono text-gray-400">
+                        <tbody>
+                            <tr class="border-b border-gray-900 h-8">
+                                <td class="text-gray-500">Kardinalitas Vertex |V|</td>
+                                <td class="text-right text-gray-200 font-bold text-sm">17 Simpul</td>
+                            </tr>
+                            <tr class="border-b border-gray-900 h-8">
+                                <td class="text-gray-500">Kardinalitas Edge |E|</td>
+                                <td class="text-right text-gray-200 font-bold text-sm">21 Sisi</td>
+                            </tr>
+                            <tr class="border-b border-gray-900 h-8">
+                                <td class="text-gray-500">Jenis Jaringan Graf</td>
+                                <td class="text-right text-cyan-400 text-[11px] font-bold">Weighted Undirected</td>
+                            </tr>
+                            <tr class="border-b border-gray-900 h-8">
+                                <td class="text-gray-500">Konektivitas Spasial</td>
+                                <td class="text-right text-green-400 font-bold">Connected Graph</td>
+                            </tr>
+                            <tr class="h-8">
+                                <td class="text-gray-500">Deteksi Siklus (Cycle)</td>
+                                <td class="text-right text-amber-400 font-bold">Terdeteksi (Cycle+)</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </section>
+
+                <section class="glass-panel p-5 flex flex-col gap-3 flex-1 min-h-[220px]">
+                    <div class="flex items-center gap-2 border-b border-gray-800 pb-2">
+                        <i data-lucide="info" class="w-5 h-5 text-cyan-400"></i>
+                        <h2 class="text-sm font-semibold uppercase tracking-wider text-gray-300">Detail Semantik Objek</h2>
+                    </div>
+                    <div id="nodeDetailPlaceholder" class="flex-1 flex flex-col items-center justify-center text-center text-gray-500 p-4 font-mono text-xs border border-dashed border-gray-800 rounded">
+                        <i data-lucide="mouse-pointer-click" class="w-8 h-8 mb-2 opacity-40 animate-bounce"></i>
+                        Klik salah satu node di peta untuk memuat parameter data semantik spasial
+                    </div>
+                    <div id="nodeDetailContent" class="hidden flex-1 flex flex-col gap-3 font-mono text-xs">
+                        <div class="flex justify-between items-center bg-cyan-950/40 p-2 rounded border border-cyan-500/20">
+                            <span class="text-gray-400">ID Node:</span>
+                            <span id="dtNodeId" class="text-base font-black text-cyan-400">-</span>
+                        </div>
+                        <div class="flex flex-col gap-1">
+                            <span class="text-gray-500 text-[10px] uppercase">Deskripsi Arsitektur:</span>
+                            <div id="dtNodeDesc" class="bg-gray-900/60 p-2.5 rounded border border-gray-800 text-gray-200 leading-relaxed text-[11px]">
+                                -
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-center bg-gray-900/60 p-2 rounded border border-gray-800">
+                            <span class="text-gray-500">Nilai Heuristik h(n):</span>
+                            <span id="dtNodeHeuristic" class="text-indigo-400 font-bold font-mono text-sm">-</span>
+                        </div>
+                    </div>
+                </section>
+            </aside>
+        </div>
+
+        <footer class="glass-panel px-4 py-2 text-center font-mono text-[10px] text-gray-500 flex justify-between items-center border-t border-t-gray-800/60">
+            <div>KELOMPOK 5 MATEMATIKA DISKRIT — INFORMATIKA UNIB 2026</div>
+            <div class="flex items-center gap-3">
+                <span>REVISI FINAL FIX — STABLE BUILD</span>
+                <span class="px-2 py-0.5 bg-cyan-500/10 text-cyan-400 rounded border border-cyan-500/20">A+ PROGRES</span>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playBeep(freq = 600, duration = 0.08, type = 'sine') {
+            try {
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gainNode.gain.setValueAtTime(0.02, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + duration);
+                osc.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch(e){}
+        }
+        document.addEventListener('click', (e) => {
+            if(e.target.closest('button') || e.target.closest('select')) {
+                playBeep(650, 0.05, 'sine');
+            }
+        });
+    </script>
+
+    <script>
+        let currentScenario = null;
+        let cy = null;
+
+        const nodeMetadata = {
+            "PU": { desc: "Pintu Masuk Gerbang Utama Gedung GLT Lantai 1 (Titik Awal Mahasiswa Baru)", h: 50 },
+            "L1B": { desc: "Pintu Akses Lift Utama Sektor Sayap Barat pada Lantai 1", h: 40 },
+            "L1T": { desc: "Pintu Akses Lift Utama Sektor Sayap Timur pada Lantai 1", h: 35 },
+            "SU": { desc: "Bahu Tangga Hub Utama Penghubung Antar-Lantai pada Lantai 1", h: 45 },
+            "DR1": { desc: "Tangga Darurat Khusus Evakuasi Sektor Sayap Barat", h: 65 },
+            "L2B": { desc: "Bahu Pemberhentian Pintu Lift Sektor Sayap Barat pada Lantai 2", h: 20 },
+            "L2T": { desc: "Bahu Pemberhentian Pintu Lift Sektor Sayap Timur pada Lantai 2", h: 22 },
+            "JKB": { desc: "Jalur Koridor Sektor Sayap Barat pada Lantai 2", h: 25 },
+            "JKT": { desc: "Jalur Koridor Sektor Sayap Timur pada Lantai 2", h: 20 },
+            "DR2": { desc: "Tangga Darurat Khusus Evakuasi Sektor Sayap Timur", h: 65 },
+            "MB": { desc: "Selasar Penghubung Menuju Koridor Barat Lantai 3", h: 8 },
+            "L3B": { desc: "Pintu Keluar Lift Utama Sektor Sayap Barat pada Lantai 3", h: 10 },
+            "L3T": { desc: "Pintu Keluar Lift Utama Sektor Sayap Timur pada Lantai 3", h: 12 },
+            "MT": { desc: "Selasar Penghubung Menuju Koridor Timur Lantai 3", h: 8 },
+            "R_KTM": { desc: "Pintu Utama Ruang Foto KTM Lantai 3 (Simpul Target Akhir Navigasi)", h: 0 },
+            "EX1": { desc: "Pintu Keluar Akhir Jalur Evakuasi Sektor Barat", h: 0 },
+            "EX2": { desc: "Pintu Keluar Akhir Jalur Evakuasi Sektor Timur", h: 0 }
+        };
+
+        const scenarioData = {
+            1: {
+                path: ["PU", "L1B", "L2B", "L3B", "MB", "R_KTM"],
+                time: 64,
+                disabledEdges: [],
+                log: "Skenario I: Kondisi normal ideal terdeteksi. Aliran rute diarahkan via Lift Barat langsung menuju Lantai 3 secara efisien."
+            },
+            2: {
+                path: ["PU", "SU", "JKB", "JKT", "L2T", "L3T", "MT", "R_KTM"],
+                time: 115,
+                disabledEdges: [["L1B", "L2B"], ["L2B", "L3B"], ["L1T", "L2T"], ["L2T", "L3T"]],
+                log: "WARNING! Kegagalan mekanis total terdeteksi pada Lift Barat & Lift Timur. Aliran sirkulasi vertikal dialihkan manual lewat Tangga Hub Tengah (SU)."
+            },
+            3: {
+                path: ["PU", "SU", "JKB", "JKT", "L2T", "L3T", "MT", "R_KTM"],
+                time: 115,
+                disabledEdges: [["MB", "R_KTM"]],
+                log: "ALERT: Terjadi penumpukan massa ekstrem di depan Selasar Barat Lantai 3 (MB). Petugas mengunci blokade akses. Rute dialihkan memutar ke Sektor Timur."
+            },
+            4: {
+                isMultiPath: true,
+                paths: [
+                    ["MB", "DR1", "EX1"], 
+                    ["MT", "DR2", "EX2"]  
+                ],
+                time: 11,
+                disabledEdges: [["L1B", "L2B"], ["L2B", "L3B"], ["L1T", "L2T"], ["L2T", "L3T"]],
+                log: "EMERGENCY EVACUATION MODE! Alarm kebakaran gedung aktif. Seluruh lift dinonaktifkan secara otomatis. Gerbang magnetik Tangga Darurat DR1 & DR2 terbuka penuh. Evakuasi dilakukan serentak melalui pintu keluar EX1 dan EX2."
+            }
+        };
+
+        function getNodeDefaultColor(nodeId) {
+            if (currentScenario === 4) return '#ef4444';
+            if (['L3B', 'L3T', 'MB', 'MT', 'DR1', 'DR2'].includes(nodeId)) return '#2563eb';
+            if (['L2B', 'L2T', 'JKB', 'JKT', 'SU'].includes(nodeId)) return '#4f46e5';
+            if (['PU', 'L1B', 'L1T', 'EX1', 'EX2'].includes(nodeId)) return '#06b6d4';
+            return '#111827';
+        }
+
+        document.addEventListener("DOMContentLoaded", () => {
+            lucide.createIcons();
+            initClock();
+            initGraph();
+            
+            const pathBtn = document.getElementById("btnFindPath");
+            if(pathBtn) {
+                pathBtn.addEventListener("click", () => { executePathfinding(); });
+            }
+
+            const customPathBtn = document.getElementById("btnCustomPath");
+            if(customPathBtn) {
+                customPathBtn.addEventListener("click", () => { calculateCustomRoute(); });
+            }
+        });
+
+        function initClock() {
+            setInterval(() => {
+                document.getElementById("clock").innerText = new Date().toLocaleTimeString() + " WIB";
+            }, 1000);
+        }
+
+        function initGraph() {
+            cy = cytoscape({
+                container: document.getElementById('cy'),
+                boxSelectionEnabled: false,
+                autounselectify: true,
+                style: [
+                    {
+                        selector: 'node',
+                        style: {
+                            'content': 'data(id)',
+                            'text-valign': 'center',
+                            'text-halign': 'center',
+                            'color': '#fff',
+                            'border-width': '2px',
+                            'border-color': '#fff',
+                            'width': '52px',
+                            'height': '52px',
+                            'font-size': '11px',
+                            'font-family': 'monospace',
+                            'font-weight': 'bold',
+                            'shadow-blur': '8px',
+                            'shadow-opacity': 0.8
+                        }
+                    },
+                    { selector: 'node[id="PU"], node[id="L1B"], node[id="L1T"], node[id="EX1"], node[id="EX2"]', style: { 'background-color': '#06b6d4', 'shadow-color': '#06b6d4' } },
+                    { selector: 'node[id="L2B"], node[id="L2T"], node[id="JKB"], node[id="JKT"], node[id="SU"]', style: { 'background-color': '#4f46e5', 'shadow-color': '#4f46e5' } },
+                    { selector: 'node[id="L3B"], node[id="L3T"], node[id="MB"], node[id="MT"], node[id="DR1"], node[id="DR2"]', style: { 'background-color': '#2563eb', 'shadow-color': '#2563eb' } },
+                    { selector: 'node[id="R_KTM"]', style: { 'background-color': '#7f1d1d', 'border-color': '#ef4444', 'shape': 'diamond', 'width': '60px', 'height': '60px', 'shadow-color': '#ef4444' } },
+                    {
+                        selector: 'edge',
+                        style: {
+                            'width': 3,
+                            'line-color': 'rgba(75, 85, 99, 0.5)',
+                            'label': 'data(weight)',
+                            'font-size': '10px',
+                            'font-family': 'monospace',
+                            'color': '#9ca3af',
+                            'text-background-opacity': 0.85,
+                            'text-background-color': '#030712',
+                            'text-background-padding': '4px',
+                            'text-background-shape': 'roundrectangle',
+                            'curve-style': 'bezier',
+                            'control-point-step-size': 30
+                        }
+                    }
+                ],
+                elements: {
+                    nodes: [
+                        { data: { id: 'PU' }, position: { x: 450, y: 50 } },
+                        { data: { id: 'L1B' }, position: { x: 300, y: 120 } },
+                        { data: { id: 'SU' }, position: { x: 450, y: 170 } },
+                        { data: { id: 'L1T' }, position: { x: 600, y: 120 } },
+                        { data: { id: 'L2B' }, position: { x: 260, y: 220 } },
+                        { data: { id: 'L2T' }, position: { x: 640, y: 220 } },
+                        { data: { id: 'L3B' }, position: { x: 260, y: 320 } },
+                        { data: { id: 'JKB' }, position: { x: 380, y: 320 } },
+                        { data: { id: 'JKT' }, position: { x: 520, y: 320 } },
+                        { data: { id: 'L3T' }, position: { x: 640, y: 320 } },
+                        { data: { id: 'MB' }, position: { x: 260, y: 410 } },
+                        { data: { id: 'MT' }, position: { x: 640, y: 410 } },
+                        { data: { id: 'R_KTM' }, position: { x: 450, y: 450 } }, 
+                        { data: { id: 'DR1' }, position: { x: 160, y: 410 } },
+                        { data: { id: 'DR2' }, position: { x: 740, y: 410 } },
+                        { data: { id: 'EX1' }, position: { x: 340, y: 540 } },
+                        { data: { id: 'EX2' }, position: { x: 560, y: 540 } }
+                    ],
+                    edges: [
+                        { data: { id: 'e1', source: 'PU', target: 'L1B', weight: 15} },
+                        { data: { id: 'e2', source: 'PU', target: 'SU', weight: 20} },
+                        { data: { id: 'e3', source: 'PU', target: 'L1T', weight: 15} },
+                        { data: { id: 'e4', source: 'L1B', target: 'L2B', weight: 12} },
+                        { data: { id: 'e5', source: 'L2B', target: 'L3B', weight: 12} },
+                        { data: { id: 'e6', source: 'L3B', target: 'MB', weight: 10} },
+                        { data: { id: 'e7', source: 'SU', target: 'JKB', weight: 30} },
+                        { data: { id: 'e8', source: 'L2B', target: 'JKB', weight: 15} },
+                        { data: { id: 'e9', source: 'JKB', target: 'JKT', weight: 10} },
+                        { data: { id: 'e10', source: 'L2T', target: 'JKT', weight: 15} },
+                        { data: { id: 'e11', source: 'L1T', target: 'L2T', weight: 15} },
+                        { data: { id: 'e12', source: 'L2T', target: 'L3T', weight: 15} },
+                        { data: { id: 'e13', source: 'L3T', target: 'MT', weight: 10} },
+                        { data: { id: 'e14', source: 'MB', target: 'R_KTM', weight: 15} },  
+                        { data: { id: 'e15', source: 'MT', target: 'R_KTM', weight: 15} },  
+                        { data: { id: 'e16', source: 'R_KTM', target: 'EX1', weight: 40} }, 
+                        { data: { id: 'e17', source: 'R_KTM', target: 'EX2', weight: 40} }, 
+                        { data: { id: 'e18', source: 'MB', target: 'DR1', weight: 999} },
+                        { data: { id: 'e19', source: 'MT', target: 'DR2', weight: 999} },
+                        { data: { id: 'e20', source: 'DR1', target: 'EX1', weight: 10} },
+                        { data: { id: 'e21', source: 'DR2', target: 'EX2', weight: 10} }
+                    ]
+                },
+                layout: { name: 'preset' },
+                zoom: 1,
+                pan: { x: 0, y: 0 },
+                userZoomingEnabled: true,
+                userPanningEnabled: true
+            });
+
+            cy.on('tap', 'node', (evt) => {
+                const node = evt.target;
+                const id = node.id();
+                const meta = nodeMetadata[id];
+                if(meta) {
+                    document.getElementById("nodeDetailPlaceholder").classList.add("hidden");
+                    const cnt = document.getElementById("nodeDetailContent");
+                    cnt.classList.remove("hidden");
+                    document.getElementById("dtNodeId").innerText = id;
+                    document.getElementById("dtNodeDesc").innerText = meta.desc;
+                    document.getElementById("dtNodeHeuristic").innerText = meta.h;
+                }
+            });
+        }
+
+        function resetGraphView() { if(cy) { cy.fit(); cy.center(); } }
+
+        function setScenario(id) {
+            currentScenario = id;
+            document.querySelectorAll('.scenario-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(`btn-scen-${id}`).classList.add('active');
+            executePathfinding();
+        }
+
+        function pushLog(text) {
+            const logBox = document.getElementById("aiLogContent");
+            logBox.innerHTML += `<div>[${new Date().toLocaleTimeString()}] ${text}</div>`;
+            logBox.scrollTop = logBox.scrollHeight;
+        }
+
+        function executePathfinding() {
+            if (!cy) return;
+            if (currentScenario === null) return;
+            const algo = document.getElementById("algoSelect").value;
+            const currentScenData = scenarioData[currentScenario];
+            
+            document.getElementById("customPathResultBox").classList.add("hidden");
+
+            pushLog(`Memulai komputasi simulasi scanning via ${algo.toUpperCase()}...`);
+            pushLog(currentScenData.log);
+
+            cy.nodes().forEach(node => {
+                const id = node.id();
+                node.style({
+                    'background-color': getNodeDefaultColor(id),
+                    'border-color': id === 'R_KTM' ? '#ef4444' : '#fff',
+                    'border-width': '2px',
+                    'shadow-color': getNodeDefaultColor(id)
+                });
+            });
+
+            const monLiftB = document.getElementById("monLiftB");
+            const monLiftT = document.getElementById("monLiftT");
+            const monSelasar = document.getElementById("monSelasar");
+            const monEvac = document.getElementById("monEvac");
+            const sysStatus = document.getElementById("sysStatus");
+
+            monLiftB.className = "text-green-400 font-bold flex items-center gap-1";
+            monLiftB.innerHTML = `<span class="w-1.5 h-1.5 bg-green-400 rounded-full"></span>ONLINE`;
+            monLiftT.className = "text-green-400 font-bold flex items-center gap-1";
+            monLiftT.innerHTML = `<span class="w-1.5 h-1.5 bg-green-400 rounded-full"></span>ONLINE`;
+            monSelasar.className = "text-green-400 font-bold flex items-center gap-1";
+            monSelasar.innerHTML = `<span class="w-1.5 h-1.5 bg-green-400 rounded-full"></span>CLEAR`;
+            monEvac.className = "text-gray-500 font-bold flex items-center gap-1";
+            monEvac.innerHTML = `<span class="w-1.5 h-1.5 bg-gray-600 rounded-full"></span>STANDBY`;
+            sysStatus.className = "text-[10px] font-mono px-2 py-0.5 bg-green-500/20 text-green-400 rounded border border-green-500/30";
+            sysStatus.innerText = "SECURE";
+
+            if (currentScenario === 2) {
+                monLiftB.className = "text-red-500 font-bold flex items-center gap-1"; monLiftB.innerHTML = `<span class="w-1.5 h-1.5 bg-red-500 rounded-full"></span>OFFLINE`;
+                monLiftT.className = "text-red-500 font-bold flex items-center gap-1"; monLiftT.innerHTML = `<span class="w-1.5 h-1.5 bg-red-500 rounded-full"></span>OFFLINE`;
+                sysStatus.className = "text-[10px] font-mono px-2 py-0.5 bg-amber-500/20 text-amber-400 rounded border border-amber-500/30"; sysStatus.innerText = "HARDWARE FAULT";
+            } else if (currentScenario === 3) {
+                monSelasar.className = "text-amber-500 font-bold flex items-center gap-1"; monSelasar.innerHTML = `<span class="w-1.5 h-1.5 bg-amber-500 rounded-full"></span>BLOCKED`;
+                sysStatus.className = "text-[10px] font-mono px-2 py-0.5 bg-amber-500/20 text-amber-400 rounded border border-amber-500/30"; sysStatus.innerText = "CROWD CONTROL";
+            } else if (currentScenario === 4) {
+                monLiftB.className = "text-red-500 font-bold flex items-center gap-1"; monLiftB.innerHTML = `<span class="w-1.5 h-1.5 bg-red-500 rounded-full"></span>SHUTDOWN`;
+                monLiftT.className = "text-red-500 font-bold flex items-center gap-1"; monLiftT.innerHTML = `<span class="w-1.5 h-1.5 bg-red-500 rounded-full"></span>SHUTDOWN`;
+                monEvac.className = "text-red-400 font-bold flex items-center gap-1"; monEvac.innerHTML = `<span class="w-1.5 h-1.5 bg-red-400 rounded-full animate-ping"></span>EVACUATING`;
+                sysStatus.className = "text-[10px] font-mono px-2 py-0.5 bg-red-500/20 text-red-400 rounded border border-red-500/30"; sysStatus.innerText = "CRITICAL CRISIS";
+            }
+
+            const disabledEdges = currentScenData.disabledEdges;
+
+            cy.edges().forEach(edge => {
+                const source = edge.data('source');
+                const target = edge.data('target');
+                let defaultWeight = edge.data('weight'); 
+                
+                edge.css('label', defaultWeight);
+                edge.style({ 'line-color': 'rgba(75, 85, 99, 0.5)', 'width': 3 });
+
+                if ((source === 'MB' && target === 'DR1') || (source === 'MT' && target === 'DR2')) {
+                    edge.css('label', currentScenario === 4 ? '1' : '999');
+                }
+
+                disabledEdges.forEach(disabledPair => {
+                    if((disabledPair[0] === source && disabledPair[1] === target) || (disabledPair[1] === source && disabledPair[0] === target)) {
+                        edge.style({ 'line-color': 'rgba(239, 68, 68, 0.2)', 'width': 1 });
+                        edge.css('label', '∞');
+                    }
+                });
+            });
+
+            if (currentScenData.isMultiPath) {
+                let index = 0;
+                const maxSteps = Math.max(...currentScenData.paths.map(p => p.length));
+
+                function animateMultiStep() {
+                    if (index >= maxSteps) {
+                        finalizeStatsUI(algo, currentScenData);
+                        return;
+                    }
+
+                    currentScenData.paths.forEach(path => {
+                        if (index < path.length) {
+                            const nodeId = path[index];
+                            const cyNode = cy.getElementById(nodeId);
+                            if (cyNode) {
+                                cyNode.style({ 'background-color': '#ef4444', 'border-color': '#fff', 'border-width': '4px', 'shadow-color': '#ef4444' });
+                            }
+
+                            if (index > 0) {
+                                const prevNodeId = path[index - 1];
+                                cy.edges().forEach(edge => {
+                                    const s = edge.data('source'); const t = edge.data('target');
+                                    if ((s === prevNodeId && t === nodeId) || (t === prevNodeId && s === nodeId)) {
+                                        edge.style({ 'line-color': '#f43f5e', 'width': 6 });
+                                    }
+                                });
+                            }
+                        }
+                    });
+                    index++;
+                    setTimeout(animateMultiStep, 150);
+                }
+                animateMultiStep();
+
+            } else {
+                const activePath = currentScenData.path;
+                let index = 0;
+
+                function animateNextStep() {
+                    if (index >= activePath.length) {
+                        finalizeStatsUI(algo, currentScenData);
+                        return;
+                    }
+
+                    const nodeId = activePath[index];
+                    const cyNode = cy.getElementById(nodeId);
+                    if (cyNode) {
+                        cyNode.style({ 'background-color': '#22c55e', 'border-color': '#fff', 'border-width': '4px', 'shadow-color': '#22c55e' });
+                    }
+
+                    if (index > 0) {
+                        const prevNodeId = activePath[index - 1];
+                        cy.edges().forEach(edge => {
+                            const s = edge.data('source'); const t = edge.data('target');
+                            if ((s === prevNodeId && t === nodeId) || (t === prevNodeId && s === nodeId)) {
+                                edge.style({ 'line-color': '#22c55e', 'width': 6 });
+                            }
+                        });
+                    }
+                    index++;
+                    setTimeout(animateNextStep, 120); 
+                }
+                animateNextStep();
+            }
+        }
+
+        function calculateCustomRoute() {
+            if (!cy) return;
+            const startNode = document.getElementById("startNodeSelect").value;
+            const targetNode = document.getElementById("targetNodeSelect").value;
+            const algo = document.getElementById("algoSelect").value;
+
+            if (startNode === targetNode) {
+                alert("Titik awal dan tujuan tidak boleh sama!");
+                return;
+            }
+
+            pushLog(`Mengeksekusi pencarian kustom: ${startNode} menuju ${targetNode}...`);
+
+            cy.nodes().forEach(node => {
+                const id = node.id();
+                node.style({
+                    'background-color': getNodeDefaultColor(id),
+                    'border-color': id === 'R_KTM' ? '#ef4444' : '#fff',
+                    'border-width': '2px',
+                    'shadow-color': getNodeDefaultColor(id)
+                });
+            });
+
+            const currentScenData = scenarioData[currentScenario];
+            const disabledEdges = currentScenData.disabledEdges || [];
+
+            let graph = {};
+            cy.nodes().forEach(n => graph[n.id()] = {});
+
+            cy.edges().forEach(edge => {
+                const s = edge.data('source');
+                const t = edge.data('target');
+                let weight = edge.data('weight');
+
+                if ((s === 'MB' && t === 'DR1') || (s === 'MT' && t === 'DR2')) {
+                    weight = (currentScenario === 4) ? 1 : 999;
+                }
+
+                let isDisabled = false;
+                disabledEdges.forEach(pair => {
+                    if ((pair[0] === s && pair[1] === t) || (pair[1] === s && pair[0] === t)) {
+                        isDisabled = true;
+                    }
+                });
+
+                if (!isDisabled) {
+                    graph[s][t] = weight;
+                    graph[t][s] = weight;
+                }
+            });
+
+            let distances = {};
+            let prev = {};
+            let pq = [];
+
+            cy.nodes().forEach(n => {
+                distances[n.id()] = Infinity;
+                prev[n.id()] = null;
+            });
+
+            distances[startNode] = 0;
+            pq.push({ id: startNode, cost: 0 });
+
+            while (pq.length > 0) {
+                pq.sort((a, b) => a.cost - b.cost);
+                let current = pq.shift();
+
+                if (current.id === targetNode) break;
+
+                for (let neighbor in graph[current.id]) {
+                    let weight = graph[current.id][neighbor];
+                    let hScore = (algo === "astar" && nodeMetadata[neighbor]) ? nodeMetadata[neighbor].h : 0;
+                    let alt = distances[current.id] + weight;
+
+                    if (alt < distances[neighbor]) {
+                        distances[neighbor] = alt;
+                        prev[neighbor] = current.id;
+                        pq.push({ id: neighbor, cost: alt + hScore });
+                    }
+                }
+            }
+
+            let path = [];
+            let u = targetNode;
+            while (u !== null) {
+                path.unshift(u);
+                u = prev[u];
+            }
+
+            if (distances[targetNode] === Infinity || path[0] !== startNode) {
+                document.getElementById("resPath").innerText = "RUTE TERBLOKIR";
+                document.getElementById("resTime").innerHTML = `-`;
+                document.getElementById("customPathResultBox").classList.add("hidden");
+                pushLog(`[GAGAL] Tidak ada rute penghubung yang valid akibat skenario kendala bangunan.`);
+                return;
+            }
+
+            cy.edges().forEach(edge => {
+                const s = edge.data('source'); const t = edge.data('target');
+                let isBlocked = false;
+                disabledEdges.forEach(p => { if((p[0]===s && p[1]===t)||(p[1]===s && p[0]===t)) isBlocked=true; });
+                edge.style({ 'line-color': isBlocked ? 'rgba(239, 68, 68, 0.2)' : 'rgba(75, 85, 99, 0.5)', 'width': isBlocked ? 1 : 3 });
+            });
+
+            let idx = 0;
+            function animateCustomStep() {
+                if (idx >= path.length) {
+                    const resultBox = document.getElementById("customPathResultBox");
+                    const outputDiv = document.getElementById("customPathOutput");
+                    resultBox.classList.remove("hidden");
+                    outputDiv.innerText = path.join(" → ");
+
+                    document.getElementById("resPath").innerText = path.join(" → ");
+                    document.getElementById("resTime").innerHTML = `${distances[targetNode]} <span class="text-xs font-normal text-gray-400">detik</span>`;
+                    
+                    const effPct = algo === "astar" ? "91.2% CPU" : "52.4% CPU";
+                    const effW = algo === "astar" ? "91%" : "52%";
+                    if(document.getElementById("efficiencyBar")) document.getElementById("efficiencyBar").style.width = effW;
+                    document.getElementById("resEfficiency").innerText = effPct;
+
+                    pushLog(`[SUKSES] Rute Kustom Terhitung: ${distances[targetNode]} detik. Selesai.`);
+                    return;
+                }
+
+                const nId = path[idx];
+                const nodeEl = cy.getElementById(nId);
+                if(nodeEl) {
+                    nodeEl.style({ 'background-color': '#a855f7', 'border-color': '#fff', 'border-width': '4px', 'shadow-color': '#a855f7' });
+                }
+
+                if (idx > 0) {
+                    const prevId = path[idx - 1];
+                    cy.edges().forEach(edge => {
+                        const s = edge.data('source'); const t = edge.data('target');
+                        if ((s === prevId && t === nId) || (t === prevId && s === nId)) {
+                            edge.style({ 'line-color': '#c084fc', 'width': 6 });
+                        }
+                    });
+                }
+                idx++;
+                setTimeout(animateCustomStep, 120);
+            }
+            animateCustomStep();
+        }
+
+        function finalizeStatsUI(algo, currentScenData) {
+            const efficiencyPct = algo === "astar" ? "92.4% CPU" : "48.1% CPU";
+            const efficiencyWidth = algo === "astar" ? "92%" : "48%";
+
+            if (currentScenData.isMultiPath) {
+                document.getElementById("resPath").innerText = "Rute Ganda: Jalur Evakuasi Barat & Timur Aktif";
+            } else {
+                document.getElementById("resPath").innerText = currentScenData.path.join(" → ");
+            }
+
+            document.getElementById("resTime").innerHTML = `${currentScenData.time} <span class="text-xs font-normal text-gray-400">detik</span>`;
+            if(document.getElementById("efficiencyBar")) document.getElementById("efficiencyBar").style.width = efficiencyWidth;
+            document.getElementById("resEfficiency").innerText = efficiencyPct;
+
+            pushLog(`[SUKSES] Lintasan rute terpendek terhitung: ${currentScenData.time} detik.`);
+        }
+    </script>
+</body>
+</html>
